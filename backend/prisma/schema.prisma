@@ -1,0 +1,177 @@
+// schema.prisma — TrendyAds Prisma database schema
+// Run `npx prisma migrate dev` to apply changes to the database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  USER
+  ADMIN
+  ADVERTISER
+  PUBLISHER
+}
+
+enum AdStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  REJECTED
+  ARCHIVED
+}
+
+enum AdType {
+  BANNER
+  VIDEO
+  NATIVE
+  SPONSORED
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationType {
+  INFO
+  SUCCESS
+  WARNING
+  ERROR
+  CAMPAIGN_UPDATE
+  AD_REVIEW
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  password     String
+  name         String?
+  role         Role     @default(USER)
+  refreshToken String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  advertisements Advertisement[]
+  campaigns      Campaign[]
+  notifications  Notification[]
+  uploads        Upload[]
+
+  @@map("users")
+}
+
+model Advertisement {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  type        AdType    @default(BANNER)
+  status      AdStatus  @default(DRAFT)
+  mediaUrl    String?
+  targetUrl   String?
+  tags        String[]
+  budget      Float?
+  userId      String
+  campaignId  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relations
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign  Campaign?  @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  analytics Analytics[]
+  uploads   Upload[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([campaignId])
+  @@map("advertisements")
+}
+
+model Campaign {
+  id          String         @id @default(uuid())
+  name        String
+  description String?
+  status      CampaignStatus @default(DRAFT)
+  budget      Float
+  startDate   DateTime?
+  endDate     DateTime?
+  userId      String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  // Relations
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  advertisements Advertisement[]
+
+  @@index([userId])
+  @@index([status])
+  @@map("campaigns")
+}
+
+model Analytics {
+  id              String   @id @default(uuid())
+  advertisementId String
+  impressions     Int      @default(0)
+  clicks          Int      @default(0)
+  conversions     Int      @default(0)
+  spend           Float    @default(0)
+  ctr             Float    @default(0) // click-through rate
+  date            DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  // Relations
+  advertisement Advertisement @relation(fields: [advertisementId], references: [id], onDelete: Cascade)
+
+  @@index([advertisementId])
+  @@index([date])
+  @@map("analytics")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  type      NotificationType @default(INFO)
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+model Upload {
+  id              String   @id @default(uuid())
+  userId          String
+  advertisementId String?
+  url             String
+  publicId        String   // Cloudinary public ID
+  resourceType    String   @default("image") // image | video | raw
+  format          String?
+  bytes           Int?
+  createdAt       DateTime @default(now())
+
+  // Relations
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  advertisement Advertisement? @relation(fields: [advertisementId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("uploads")
+}

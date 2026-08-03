@@ -1,0 +1,1 @@
+//# sourceMappingURL=trend.prompt.d.ts.map
