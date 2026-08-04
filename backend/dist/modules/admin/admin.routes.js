@@ -1,4 +1,22 @@
 "use strict";
-// admin.routes.ts — Admin route definitions
-// Registers endpoints for approving/rejecting ads, suspending users, dashboard stats, managing advertisers/publishers.
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const admin_controller_1 = require("./admin.controller");
+const auth_middleware_1 = require("../../middleware/auth.middleware");
+const admin_middleware_1 = require("../../middleware/admin.middleware");
+const router = (0, express_1.Router)();
+const controller = new admin_controller_1.AdminController();
+router.get('/dashboard', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.getDashboardStats(req, res));
+router.get('/users', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.getUsers(req, res));
+router.get('/users/:id', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.getUser(req, res));
+router.patch('/users/:id/role', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.updateUserRole(req, res));
+router.patch('/users/:id/suspend', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.suspendUser(req, res));
+router.patch('/users/:id/unsuspend', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.unsuspendUser(req, res));
+router.get('/ads/pending', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.getPendingAds(req, res));
+router.patch('/ads/:id/approve', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.approveAd(req, res));
+router.patch('/ads/:id/reject', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.rejectAd(req, res));
+router.get('/campaigns/pending', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.getPendingCampaigns(req, res));
+router.patch('/campaigns/:id/approve', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.approveCampaign(req, res));
+router.patch('/campaigns/:id/reject', auth_middleware_1.authMiddleware, admin_middleware_1.adminMiddleware, (req, res) => controller.rejectCampaign(req, res));
+exports.default = router;
 //# sourceMappingURL=admin.routes.js.map

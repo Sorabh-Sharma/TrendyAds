@@ -56,9 +56,17 @@ export class AnalyticsRepository {
   }
 
   // Calculate aggregated stats over a period
-  async getAggregatedStats(advertisementId: string) {
+  async getAggregatedStats(advertisementId: string, startDate?: Date, endDate?: Date) {
+    const whereClause: Prisma.AnalyticsWhereInput = { advertisementId };
+
+    if (startDate || endDate) {
+      whereClause.date = {};
+      if (startDate) whereClause.date.gte = startDate;
+      if (endDate) whereClause.date.lte = endDate;
+    }
+
     const result = await prisma.analytics.aggregate({
-      where: { advertisementId },
+      where: whereClause,
       _sum: {
         impressions: true,
         clicks: true,
@@ -68,14 +76,16 @@ export class AnalyticsRepository {
     });
 
     const sum = result._sum;
-    const ctr = sum.impressions ? (sum.clicks || 0) / sum.impressions * 100 : 0;
+    const impressions = sum.impressions || 0;
+    const clicks = sum.clicks || 0;
+    const ctr = impressions > 0 ? Number(((clicks / impressions) * 100).toFixed(2)) : 0;
 
     return {
-      impressions: sum.impressions || 0,
-      clicks: sum.clicks || 0,
+      impressions,
+      clicks,
       conversions: sum.conversions || 0,
       spend: sum.spend || 0,
-      ctr: Number(ctr.toFixed(2))
+      ctr,
     };
   }
 }

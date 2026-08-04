@@ -1,15 +1,19 @@
 import { CampaignRepository } from './campaign.repository';
 import { Prisma } from '@prisma/client';
 
-const campaignRepository = new CampaignRepository();
-
 export class CampaignService {
+  private campaignRepository: CampaignRepository;
+
+  constructor(campaignRepository = new CampaignRepository()) {
+    this.campaignRepository = campaignRepository;
+  }
+
   async createCampaign(userId: string, data: Omit<Prisma.CampaignUncheckedCreateInput, 'userId'>) {
-    return campaignRepository.createCampaign({ ...data, userId } as Prisma.CampaignUncheckedCreateInput);
+    return this.campaignRepository.createCampaign({ ...data, userId } as Prisma.CampaignUncheckedCreateInput);
   }
 
   async getCampaignById(id: string, userId: string, role: string) {
-    const campaign = await campaignRepository.findById(id);
+    const campaign = await this.campaignRepository.findById(id);
     if (!campaign) throw new Error('Campaign not found');
 
     if (campaign.userId !== userId && role !== 'ADMIN') {
@@ -20,16 +24,16 @@ export class CampaignService {
   }
 
   async getUserCampaigns(userId: string) {
-    return campaignRepository.findByUserId(userId);
+    return this.campaignRepository.findByUserId(userId);
   }
 
   async updateCampaign(id: string, userId: string, role: string, data: Prisma.CampaignUncheckedUpdateInput) {
     await this.getCampaignById(id, userId, role); // Access check
-    return campaignRepository.updateCampaign(id, userId, data);
+    return this.campaignRepository.updateCampaign(id, userId, data);
   }
 
   async deleteCampaign(id: string, userId: string, role: string) {
     await this.getCampaignById(id, userId, role); // Access check
-    return campaignRepository.deleteCampaign(id);
+    return this.campaignRepository.deleteCampaign(id);
   }
 }

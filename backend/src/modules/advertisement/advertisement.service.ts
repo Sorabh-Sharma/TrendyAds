@@ -1,26 +1,30 @@
 import { AdvertisementRepository } from './advertisement.repository';
 import { Prisma, Role } from '@prisma/client';
 
-const adRepository = new AdvertisementRepository();
-
 export class AdvertisementService {
+  private adRepository: AdvertisementRepository;
+
+  constructor(adRepository = new AdvertisementRepository()) {
+    this.adRepository = adRepository;
+  }
+
   async createAd(userId: string, data: Omit<Prisma.AdvertisementUncheckedCreateInput, 'userId'>) {
     // Append userId explicitly for security
-    return adRepository.createAd({ ...data, userId });
+    return this.adRepository.createAd({ ...data, userId });
   }
 
   async getAdById(id: string) {
-    const ad = await adRepository.findById(id);
+    const ad = await this.adRepository.findById(id);
     if (!ad) throw new Error('Advertisement not found');
     return ad;
   }
 
   async getAllActiveAds() {
-    return adRepository.findAllActive();
+    return this.adRepository.findAllActive();
   }
 
   async getUserAds(userId: string) {
-    return adRepository.findByUserId(userId);
+    return this.adRepository.findByUserId(userId);
   }
 
   async updateAd(id: string, userId: string, role: string, data: Prisma.AdvertisementUncheckedUpdateInput) {
@@ -31,7 +35,7 @@ export class AdvertisementService {
       throw new Error('Access denied. You do not own this advertisement.');
     }
 
-    return adRepository.updateAd(id, userId, data);
+    return this.adRepository.updateAd(id, userId, data);
   }
 
   async deleteAd(id: string, userId: string, role: string) {
@@ -42,6 +46,6 @@ export class AdvertisementService {
       throw new Error('Access denied. You do not own this advertisement.');
     }
 
-    return adRepository.deleteAd(id);
+    return this.adRepository.deleteAd(id);
   }
 }
